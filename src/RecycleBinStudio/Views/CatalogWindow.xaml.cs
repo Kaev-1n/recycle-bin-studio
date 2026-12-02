@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using RecycleBinStudio.Images;
@@ -38,31 +37,15 @@ public partial class CatalogWindow : Window
         SavedStatus.Text = "Загружаем сохранённые темы…";
         try
         {
-            var themes = await Task.Run(() => LocalPresets.Read().Select(LoadSaved).ToArray());
+            var themes = await Task.Run(LocalPresets.Read);
             SavedThemes.ItemsSource = themes;
-            SavedStatus.Text = themes.Length == 0 ? "Здесь появятся темы, которые вы сохраните из фото." : "";
+            SavedStatus.Text = themes.Count == 0 ? "Здесь появятся темы, которые вы сохраните из фото." : "";
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             SavedStatus.Text = $"Не удалось прочитать сохранённые темы. {error.Message}";
             savedLoaded = false;
         }
-    }
-
-    private static CatalogPreset LoadSaved(LocalPreset preset)
-    {
-        var item = new CatalogPreset("", preset.Name, "");
-        try
-        {
-            item.Update(new(PresetCatalog.Decode(Path.GetFileName(preset.EmptyPath), File.ReadAllBytes(preset.EmptyPath)),
-                            PresetCatalog.Decode(Path.GetFileName(preset.FullPath), File.ReadAllBytes(preset.FullPath))));
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or
-            FormatException or NotSupportedException or System.Runtime.InteropServices.ExternalException)
-        {
-            item.Update(null, "Файлы темы недоступны", error.Message);
-        }
-        return item;
     }
 
     private async void Retry(object sender, RoutedEventArgs e) => await RefreshAsync();

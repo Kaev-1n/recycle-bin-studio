@@ -15,10 +15,33 @@ internal static class PresetImage
             throw new InvalidDataException("Выберите PNG, JPG или ICO.");
 
         var frame = decoder.Frames.MaxBy(frame => frame.PixelWidth * (long)frame.PixelHeight)!;
+        var source = decoder is JpegBitmapDecoder ? OrientJpeg(frame) : frame;
         // Decoded frames retain their dispatcher-bound decoder, even when frozen.
-        var pixels = new WriteableBitmap(frame);
+        var pixels = new WriteableBitmap(source);
         pixels.Freeze();
         return pixels;
+    }
+
+    internal static BitmapSource OrientJpeg(BitmapFrame frame)
+    {
+        const string orientationQuery = "/app1/ifd/{ushort=274}";
+        if (frame.Metadata is not BitmapMetadata metadata ||
+            metadata.GetQuery(orientationQuery) is not ushort orientation)
+            return frame;
+
+        // WPF repositions the transformed bitmap to keep the full image in view.
+        Matrix matrix = orientation switch
+        {
+            2 => new(-1, 0, 0, 1, 0, 0),
+            3 => new(-1, 0, 0, -1, 0, 0),
+            4 => new(1, 0, 0, -1, 0, 0),
+            5 => new(0, 1, 1, 0, 0, 0),
+            6 => new(0, 1, -1, 0, 0, 0),
+            7 => new(0, -1, -1, 0, 0, 0),
+            8 => new(0, -1, 1, 0, 0, 0),
+            _ => Matrix.Identity
+        };
+        return matrix.IsIdentity ? frame : new TransformedBitmap(frame, new MatrixTransform(matrix));
     }
 
     public static (BitmapSource Left, BitmapSource Right) Split(BitmapSource source, double position)

@@ -39,6 +39,7 @@ public partial class MainWindow : Window
         {
             timer.Start();
             _ = catalog.LoadAsync();
+            _ = Task.Run(UpdateService.CleanOldInstallers);
             await RefreshAsync();
             await CheckAutomaticUpdateAsync();
         };

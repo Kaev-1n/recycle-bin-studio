@@ -45,6 +45,9 @@ internal static class IconFile
         if (decoder is not (IconBitmapDecoder or PngBitmapDecoder or JpegBitmapDecoder))
             throw new InvalidDataException("Выберите файл ICO, PNG или JPG.");
 
+        if (decoder is JpegBitmapDecoder)
+            return Encode(PresetImage.OrientJpeg(decoder.Frames[0]), name);
+
         var frames = decoder.Frames.OrderByDescending(frame => frame.PixelWidth * (long)frame.PixelHeight)
             .ThenByDescending(frame => frame.Format.BitsPerPixel).ToArray();
         return Encode(frames, name);

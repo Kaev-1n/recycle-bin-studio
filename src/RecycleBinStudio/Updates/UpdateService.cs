@@ -15,6 +15,7 @@ internal static class UpdateService
 {
     private const string SettingsKey = @"Software\RecycleBinStudio";
     private const string Repository = "Kaev-1n/recycle-bin-studio";
+    private const string InstallerPrefix = "RecycleBinStudio-Update-";
     public const string ReleasesPage = "https://github.com/" + Repository + "/releases/latest";
 
     private static readonly HttpClient Client = new()
@@ -103,7 +104,7 @@ internal static class UpdateService
 
     public static async Task<string> DownloadAsync(AvailableUpdate update)
     {
-        string path = Path.Combine(Path.GetTempPath(), $"RecycleBinStudio-Update-{Guid.NewGuid():N}.exe");
+        string path = Path.Combine(Path.GetTempPath(), $"{InstallerPrefix}{Guid.NewGuid():N}.exe");
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
@@ -137,6 +138,35 @@ internal static class UpdateService
         {
             File.Delete(path);
             throw;
+        }
+    }
+
+    public static void CleanOldInstallers()
+    {
+        // Leave recent downloads alone in case another instance is about to install an update.
+        DateTime cutoff = DateTime.UtcNow.AddDays(-1);
+        try
+        {
+            foreach (string path in Directory.EnumerateFiles(Path.GetTempPath(), InstallerPrefix + "*.exe"))
+            {
+                string name = Path.GetFileNameWithoutExtension(path);
+                if (!Guid.TryParseExact(name.AsSpan(InstallerPrefix.Length), "N", out _))
+                    continue;
+
+                try
+                {
+                    if (File.GetLastWriteTimeUtc(path) < cutoff)
+                        File.Delete(path);
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    // An installer still in use can be removed on a later launch.
+                }
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // A temporary directory failure must not prevent the app from opening.
         }
     }
 
