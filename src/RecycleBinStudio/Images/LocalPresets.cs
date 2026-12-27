@@ -7,7 +7,7 @@ internal sealed record LocalPreset(string Name, string EmptyPath, string FullPat
 
 internal static class LocalPresets
 {
-    private static readonly string DirectoryPath = Path.Combine(
+    internal static string DirectoryPath { get; set; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RecycleBinStudio", "Presets");
 
     public static IReadOnlyList<CatalogPreset> Read()
@@ -36,17 +36,42 @@ internal static class LocalPresets
 
             var empty = PresetCatalog.Decode(Path.GetFileName(preset.EmptyPath), File.ReadAllBytes(preset.EmptyPath));
             var full = PresetCatalog.Decode(Path.GetFileName(preset.FullPath), File.ReadAllBytes(preset.FullPath));
-            return new CatalogPreset("", name, "", new PresetPair(empty, full));
+            return new CatalogPreset(Path.GetFileNameWithoutExtension(path), name, "", new PresetPair(empty, full)) { IsLocal = true };
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or
             JsonException or InvalidDataException or FormatException or NotSupportedException or
             System.Runtime.InteropServices.ExternalException)
         {
-            var item = new CatalogPreset("", name, "");
+            var item = new CatalogPreset(Path.GetFileNameWithoutExtension(path), name, "") { IsLocal = true };
             item.Update(null, "Тема недоступна", error.Message);
             return item;
         }
     }
+
+    private static string EntryPath(string id)
+    {
+        if (string.IsNullOrWhiteSpace(id) || id != Path.GetFileName(id) || id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            throw new ArgumentException("Некорректный идентификатор темы.");
+        return Path.Combine(DirectoryPath, id + ".json");
+    }
+
+    public static void Rename(string id, string name)
+    {
+        name = name.Trim();
+        if (name.Length == 0) throw new ArgumentException("Введите название темы.");
+        string path = EntryPath(id);
+        var preset = JsonSerializer.Deserialize<LocalPreset>(File.ReadAllText(path))
+            ?? throw new InvalidDataException("Не удалось прочитать тему.");
+        string pending = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(pending, JsonSerializer.Serialize(preset with { Name = name }));
+            File.Move(pending, path, true);
+        }
+        finally { File.Delete(pending); }
+    }
+
+    public static void Delete(string id) => File.Delete(EntryPath(id));
 
     public static LocalPreset Save(string name, PreparedIcon empty, PreparedIcon full)
     {

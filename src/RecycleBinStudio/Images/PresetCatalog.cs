@@ -12,6 +12,7 @@ internal sealed class CatalogPreset(string key, string name, string description,
     : INotifyPropertyChanged
 {
     public string Key { get; } = key;
+    public bool IsLocal { get; init; }
     public string Name { get; } = name;
     public string Description { get; } = description;
     public PresetPair? Pair { get; private set; } = pair;
