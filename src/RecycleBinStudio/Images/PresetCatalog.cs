@@ -36,9 +36,7 @@ internal sealed class PresetCatalog
     private const string Revision = "06cdeeae2c405c3580ffe37633ee8a84f12018b6";
     private const string Source = "https://raw.githubusercontent.com/sdushantha/recycle-bin-themes/" + Revision + "/themes/";
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(20) };
-    private static readonly string CacheDirectory = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RecycleBinStudio", "Catalog", Revision);
+    private static readonly string CacheDirectory = Path.Combine(PortableStorage.Root, "Catalog", Revision);
     private Task? refresh;
 
     public IReadOnlyList<CatalogPreset> Items { get; } =

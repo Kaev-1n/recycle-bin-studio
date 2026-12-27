@@ -7,8 +7,7 @@ internal sealed record LocalPreset(string Name, string EmptyPath, string FullPat
 
 internal static class LocalPresets
 {
-    internal static string DirectoryPath { get; set; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RecycleBinStudio", "Presets");
+    internal static string DirectoryPath { get; set; } = Path.Combine(PortableStorage.Root, "Presets");
 
     public static IReadOnlyList<CatalogPreset> Read()
     {
@@ -34,8 +33,10 @@ internal static class LocalPresets
             if (string.IsNullOrWhiteSpace(preset.EmptyPath) || string.IsNullOrWhiteSpace(preset.FullPath))
                 throw new InvalidDataException("В записи темы нет пути к одному из значков.");
 
-            var empty = PresetCatalog.Decode(Path.GetFileName(preset.EmptyPath), File.ReadAllBytes(preset.EmptyPath));
-            var full = PresetCatalog.Decode(Path.GetFileName(preset.FullPath), File.ReadAllBytes(preset.FullPath));
+            string emptyPath = Path.GetFullPath(preset.EmptyPath, DirectoryPath);
+            string fullPath = Path.GetFullPath(preset.FullPath, DirectoryPath);
+            var empty = PresetCatalog.Decode(Path.GetFileName(emptyPath), File.ReadAllBytes(emptyPath));
+            var full = PresetCatalog.Decode(Path.GetFileName(fullPath), File.ReadAllBytes(fullPath));
             return new CatalogPreset(Path.GetFileNameWithoutExtension(path), name, "", new PresetPair(empty, full)) { IsLocal = true };
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or
@@ -76,7 +77,7 @@ internal static class LocalPresets
     public static LocalPreset Save(string name, PreparedIcon empty, PreparedIcon full)
     {
         Directory.CreateDirectory(DirectoryPath);
-        var preset = new LocalPreset(name, empty.Save(), full.Save());
+        var preset = new LocalPreset(name, Path.GetRelativePath(DirectoryPath, empty.Save()), Path.GetRelativePath(DirectoryPath, full.Save()));
         string path = Path.Combine(DirectoryPath, Guid.NewGuid().ToString("N"));
         string pending = path + ".tmp";
         try

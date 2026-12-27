@@ -4,10 +4,10 @@ if ($Tag -cnotmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid release tag.' }
 $project = Join-Path (Split-Path $PSScriptRoot) 'src/RecycleBinStudio/RecycleBinStudio.csproj'
 $version = ([xml](Get-Content -Raw $project)).Project.PropertyGroup.Version
 if ($Tag -cne "v$version") { throw 'Tag and project version differ.' }
-$names = @('RecycleBinStudio-Setup-win-x64.exe', 'RecycleBinStudio-Setup-win-arm64.exe')
+$names = @('RecycleBinStudio-Portable-win-x64.exe', 'RecycleBinStudio-Portable-win-arm64.exe')
 $paths = foreach ($name in $names) {
     $path = Join-Path $Directory $name
-    if (!(Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Item -LiteralPath $path).Length -le 0) { throw "Missing or empty installer: $name" }
+    if (!(Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Item -LiteralPath $path).Length -le 0) { throw "Missing or empty portable executable: $name" }
     $path
 }
 if ($env:RBS_VALIDATE_ONLY -eq '1') { return }

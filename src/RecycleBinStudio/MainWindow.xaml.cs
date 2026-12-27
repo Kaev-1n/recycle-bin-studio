@@ -39,9 +39,7 @@ public partial class MainWindow : Window
         {
             timer.Start();
             _ = catalog.LoadAsync();
-            _ = Task.Run(UpdateService.CleanOldInstallers);
             await RefreshAsync();
-            await CheckAutomaticUpdateAsync();
         };
         Closed += (_, _) => timer.Stop();
     }
@@ -155,44 +153,9 @@ public partial class MainWindow : Window
 
     private void OpenUpdates(object sender, RoutedEventArgs e)
     {
-        var window = new UpdatesWindow(!busy && !empty.HasDraft && !full.HasDraft) { Owner = this };
-        if (window.ShowDialog() == true)
-            Close();
+        var window = new UpdatesWindow { Owner = this };
+        window.ShowDialog();
     }
-
-    private async Task CheckAutomaticUpdateAsync()
-    {
-        try
-        {
-            if (!UpdateService.IsInstalled || !UpdateService.Automatic)
-                return;
-
-            var update = await UpdateService.CheckAsync();
-            if (update is null || !CanInstallAutomatically())
-                return;
-
-            Feedback.Text = $"Скачиваем обновление {update.Version}…";
-            string path = await UpdateService.DownloadAsync(update);
-            if (!CanInstallAutomatically())
-            {
-                File.Delete(path);
-                if (IsVisible && !busy)
-                    Feedback.Text = "Обновление доступно в разделе «Обновления».";
-                return;
-            }
-
-            UpdateService.StartInstaller(path);
-            Close();
-        }
-        catch (Exception error)
-        {
-            if (IsVisible && !busy)
-                Feedback.Text = $"Не удалось обновиться автоматически. {error.Message}";
-        }
-    }
-
-    private bool CanInstallAutomatically() => IsVisible && !busy && !empty.HasDraft && !full.HasDraft &&
-        !OwnedWindows.Cast<Window>().Any(window => window.IsVisible) && UpdateService.Automatic;
 
     private void OpenPresetStudio(object sender, RoutedEventArgs e)
     {
