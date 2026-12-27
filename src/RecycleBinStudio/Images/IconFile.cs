@@ -10,8 +10,7 @@ internal sealed record PreparedIcon(string Name, BitmapSource Preview, byte[] By
 {
     public string Save()
     {
-        string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RecycleBinStudio", "Icons");
+        string directory = Path.Combine(PortableStorage.Root, "Icons");
         Directory.CreateDirectory(directory);
         string path = Path.Combine(directory, Convert.ToHexString(SHA256.HashData(Bytes)) + ".ico");
         string temporary = Path.Combine(directory, Guid.NewGuid().ToString("N") + ".tmp");

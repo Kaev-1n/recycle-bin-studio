@@ -25,11 +25,15 @@
 - Импорт ICO, PNG и JPG с сохранением пропорций и конвертацией в ICO от 16 до 256 пикселей.
 - Восемь готовых тем с предпросмотром перед применением. Портрет и Pop Cat встроены, ещё шесть пар скачиваются при первом запуске и дальше доступны офлайн.
 - **Своя тема из фото.** Загрузите одну картинку с двумя значками или два отдельных файла. Подсказки для генерации в ChatGPT доступны в редакторе. Сохранённые пары находятся в разделе «Темы → Мои».
-- Возврат стандартных значков и обновления через приложение. Автообновление при запуске включается по желанию.
+- Возврат стандартных значков и ручная проверка обновлений.
 
-## Установка
+## Портативная версия
 
-Скачайте установщик для [x64](https://github.com/Kaev-1n/recycle-bin-studio/releases/latest/download/RecycleBinStudio-Setup-win-x64.exe) или [ARM64](https://github.com/Kaev-1n/recycle-bin-studio/releases/latest/download/RecycleBinStudio-Setup-win-arm64.exe). Мастер добавит ярлык в «Пуск». Ярлык на рабочем столе можно выбрать при установке. Права администратора и отдельная установка .NET не нужны.
+На [странице релизов](https://github.com/Kaev-1n/recycle-bin-studio/releases) выберите `RecycleBinStudio-Portable-win-x64.exe` для Intel/AMD или `RecycleBinStudio-Portable-win-arm64.exe` для Windows на ARM. Запустите EXE из папки, куда у вас есть доступ на запись. Установка и отдельный .NET не нужны. Портативные файлы появятся после публикации нового релиза.
+
+Темы, значки и кэш находятся в папке `RecycleBinStudio-data` рядом с EXE. При первом запуске сохранённые темы старой версии копируются из `%LOCALAPPDATA%\RecycleBinStudio`; исходные файлы не удаляются. Переносите папку данных вместе с EXE. Windows хранит абсолютные пути к применённым значкам: после переноса программы примените тему снова. Удаление файла программы не восстанавливает значки Windows автоматически.
+
+В меню «Обновления» проверьте новую версию, скачайте её и замените EXE. При первом запуске .NET может распаковать компоненты в системную временную папку.
 
 ## Сборка
 
@@ -37,7 +41,9 @@ C# · WPF · .NET 10
 
 ```powershell
 dotnet run --project src/RecycleBinStudio
-./installer/build.ps1 -Compiler "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+./scripts/build.ps1 -Output ./artifacts/portable
 ```
+
+Скрипт собирает самодостаточный single-file EXE для каждой архитектуры. Проверки: `dotnet run --project tests/RecycleBinStudio.Tests -c Release`.
 
 Код под лицензией [MIT](LICENSE). Источник готовых тем — [sdushantha/recycle-bin-themes](https://github.com/sdushantha/recycle-bin-themes/tree/main/themes).
